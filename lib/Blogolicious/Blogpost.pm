@@ -15,7 +15,7 @@ our $validate = {
     email => qr/^[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,4}$/i,
     postid => qr/^[0-9a-zA-Z\-_]+$/i,
     comment => qr/.*/i,
-    url     => qr/http.*/i,
+    url     => qr/^(http.*|\s*)$/i,
 };
 
 
@@ -96,16 +96,32 @@ sub new_comment {
                 msg    => "Comment added!",
                 status => 0
             }},
-            any => {template => 'hello', message => 'world'"Comment added!"},
+            any => {
+                template => 'commentsubmit',
+                message => 'Comment added',
+                previous => $self->param('postid'),
+                redirect => {
+                    to => "/blog/post/" . $self->param('postid'),
+                    after => 3,
+                },
+            },
         );
     }
     elsif ($needs_moderation) {
-        $self->render(
+        $self->respond_to(
             json => json =>{
                 'msg' => "Comment waiting for moderation.",
                 'status' => 1,
             },
-            text => "Comment waiting for moderation",
+            any => {
+                template => 'commentsubmit',
+                message => 'Comment waiting for moderation',
+                previous => $self->param('postid'),
+                redirect => {
+                    to => "/blog/post/" . $self->param('postid'),
+                    after => 3,
+                }
+            },
         );
     }
     else {
